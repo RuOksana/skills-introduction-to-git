@@ -38,6 +38,9 @@ let currentPiece = null;
 let currentX = 0;
 let currentY = 0;
 let score = 0;
+let level = 1;
+let patternsCleared = 0;
+let highScore = 0;
 let gameOver = false;
 let isPaused = false;
 let dropCounter = 0;
@@ -51,7 +54,8 @@ function init() {
   ctx = canvas.getContext("2d");
   patternCanvas = document.getElementById("patternCanvas");
   patternCtx = patternCanvas.getContext("2d");
-
+  highScore = Number(localStorage.getItem("stackOverflownHighScore")) || 0;
+  document.getElementById("high-score").textContent = highScore;
   // Initialize empty board
   board = Array(ROWS)
     .fill(null)
@@ -81,6 +85,8 @@ function gameLoop(time = 0) {
       moveDown();
       dropCounter = 0;
     }
+  } else {
+    lastTime = time;
   }
 
   draw();
@@ -269,6 +275,12 @@ function checkPatternMatch() {
       if (matchesPattern(startRow, startCol)) {
         clearPattern(startRow, startCol);
         score += 100;
+        patternsCleared++;
+        if (patternsCleared % 5 === 0) {
+          level++;
+          dropInterval = Math.max(200, 1000 - (level - 1) * 100);
+          document.getElementById("level").textContent = level;
+        }
         updateScore();
         setNewTargetPattern();
         return;
@@ -296,10 +308,9 @@ function matchesPattern(startRow, startCol) {
 
 // Clear matched pattern
 function clearPattern(startRow, startCol) {
-  // Clear all blocks on the board
-  for (let row = 0; row < ROWS; row++) {
-    for (let col = 0; col < COLS; col++) {
-      board[row][col] = 0;
+  for (let row = 0; row < PATTERN_SIZE; row++) {
+    for (let col = 0; col < PATTERN_SIZE; col++) {
+      board[startRow + row][startCol + col] = 0;
     }
   }
 }
@@ -307,6 +318,11 @@ function clearPattern(startRow, startCol) {
 // Update score display
 function updateScore() {
   document.getElementById("score").textContent = score;
+  if (score > highScore) {
+    highScore = score;
+    document.getElementById("high-score").textContent = highScore;
+    localStorage.setItem("stackOverflownHighScore", highScore);
+  }
 }
 
 // Handle keyboard input
